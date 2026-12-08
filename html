@@ -1,0 +1,733 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>خرید بسته استخراج بیت‌کوین</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: Tahoma, Arial, sans-serif;
+    background: linear-gradient(135deg, #1a1a2e, #16213e);
+    min-height: 100vh;
+    padding: 20px;
+    color: #eee;
+  }
+  h1 { text-align: center; margin-bottom: 8px; color: #f7931a; }
+  .subtitle { text-align: center; color: #aaa; margin-bottom: 20px; font-size: 13px; }
+
+  .status-bar {
+    text-align: center;
+    font-size: 12px;
+    color: #7f8fa6;
+    margin-bottom: 20px;
+  }
+  .status-bar .dot {
+    display: inline-block;
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: #4ade80;
+    margin-left: 5px;
+    animation: pulse 1.5s infinite;
+  }
+  .status-bar.error .dot { background: #ef4444; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+  .info-bar {
+    background: #0f3460;
+    border-radius: 10px;
+    padding: 12px;
+    max-width: 900px;
+    margin: 0 auto 25px;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 10px;
+    font-size: 12px;
+  }
+  .info-item { text-align: center; }
+  .info-item .label { color: #7f8fa6; display: block; margin-bottom: 3px; }
+  .info-item .value { color: #f7931a; font-weight: bold; font-size: 14px; }
+  .info-item .value.loading { color: #555; }
+  .info-item .value small { display: block; color: #7f8fa6; font-size: 10px; font-weight: normal; margin-top: 2px; }
+
+  .packages {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: 20px;
+    max-width: 900px;
+    margin: 0 auto;
+  }
+  .package {
+    background: #16213e;
+    border: 2px solid #0f3460;
+    border-radius: 18px;
+    padding: 28px 24px;
+    transition: 0.3s;
+    text-align: center;
+  }
+  .package:hover {
+    border-color: #f7931a;
+    transform: translateY(-5px);
+    box-shadow: 0 10px 30px rgba(247,147,26,0.2);
+  }
+  .package h2 { color: #f7931a; margin-bottom: 12px; font-size: 22px; }
+  .hashrate-badge {
+    display: inline-block;
+    background: #f7931a;
+    color: #000;
+    padding: 6px 18px;
+    border-radius: 20px;
+    font-weight: bold;
+    margin-bottom: 22px;
+    font-size: 14px;
+  }
+
+  .price-block {
+    background: linear-gradient(135deg, #0f3460, #1a4d80);
+    border-radius: 12px;
+    padding: 18px;
+    margin-bottom: 14px;
+  }
+  .price-block .label { color: #b0b0b0; font-size: 13px; margin-bottom: 6px; }
+  .price-block .amount { color: #f7931a; font-size: 26px; font-weight: bold; line-height: 1.3; }
+  .price-block .unit { color: #7f8fa6; font-size: 13px; }
+
+  .income-block {
+    background: linear-gradient(135deg, #0d3a2a, #145c3f);
+    border-radius: 12px;
+    padding: 18px;
+    margin-bottom: 14px;
+  }
+  .income-block .label { color: #b0b0b0; font-size: 13px; margin-bottom: 6px; }
+  .income-block .amount { color: #4ade80; font-size: 26px; font-weight: bold; line-height: 1.3; }
+  .income-block .unit { color: #7f8fa6; font-size: 13px; }
+  .income-block .badge {
+    display: inline-block;
+    background: #4ade80;
+    color: #000;
+    padding: 2px 10px;
+    border-radius: 12px;
+    font-size: 11px;
+    font-weight: bold;
+    margin-top: 6px;
+  }
+
+  button.buy-btn {
+    width: 100%;
+    margin-top: 10px;
+    padding: 14px;
+    background: linear-gradient(135deg, #f7931a, #ffb347);
+    border: none;
+    border-radius: 10px;
+    font-size: 16px;
+    font-weight: bold;
+    color: #000;
+    cursor: pointer;
+    transition: 0.3s;
+  }
+  button.buy-btn:hover {
+    transform: scale(1.03);
+    box-shadow: 0 0 20px rgba(247,147,26,0.6);
+  }
+
+  .note {
+    text-align: center;
+    color: #7f8fa6;
+    font-size: 11px;
+    margin-top: 25px;
+    max-width: 900px;
+    margin-left: auto;
+    margin-right: auto;
+    line-height: 1.8;
+  }
+
+  /* ============ صفحه فرم خرید (تمام‌صفحه) ============ */
+  .checkout-page {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: #0d1117;
+    z-index: 200;
+    overflow-y: auto;
+    padding: 20px;
+  }
+  .checkout-page.active { display: block; }
+  .checkout-container {
+    max-width: 520px;
+    margin: 20px auto;
+    background: #16213e;
+    border: 2px solid #f7931a;
+    border-radius: 18px;
+    padding: 30px;
+  }
+  .checkout-header {
+    text-align: center;
+    margin-bottom: 22px;
+    padding-bottom: 18px;
+    border-bottom: 1px solid #0f3460;
+  }
+  .checkout-header h2 { color: #f7931a; font-size: 22px; margin-bottom: 8px; }
+  .checkout-header .pkg-name { color: #b0b0b0; font-size: 14px; }
+  .checkout-header .pkg-name strong { color: #fff; }
+
+  .checkout-summary {
+    background: #0f3460;
+    border-radius: 10px;
+    padding: 14px;
+    margin-bottom: 22px;
+  }
+  .checkout-summary .line {
+    display: flex;
+    justify-content: space-between;
+    padding: 8px 0;
+    font-size: 14px;
+    border-bottom: 1px dashed #1a4d80;
+  }
+  .checkout-summary .line:last-child { border-bottom: none; }
+  .checkout-summary .line span:first-child { color: #7f8fa6; }
+  .checkout-summary .line span:last-child { font-weight: bold; }
+  .checkout-summary .line.price span:last-child { color: #f7931a; font-size: 16px; }
+  .checkout-summary .line.income span:last-child { color: #4ade80; font-size: 16px; }
+
+  .form-group { margin-bottom: 16px; }
+  .form-group label {
+    display: block;
+    color: #b0b0b0;
+    font-size: 13px;
+    margin-bottom: 6px;
+  }
+  .form-group label .req { color: #ef4444; }
+  .form-group input {
+    width: 100%;
+    padding: 12px 14px;
+    background: #0f3460;
+    border: 1px solid #1a4d80;
+    border-radius: 8px;
+    color: #fff;
+    font-size: 14px;
+    font-family: inherit;
+    transition: 0.2s;
+  }
+  .form-group input[dir="ltr"] { direction: ltr; text-align: left; }
+  .form-group input:focus {
+    outline: none;
+    border-color: #f7931a;
+    box-shadow: 0 0 8px rgba(247,147,26,0.4);
+  }
+  .form-group input.invalid { border-color: #ef4444; }
+  .form-group .err-msg {
+    color: #ef4444;
+    font-size: 11px;
+    margin-top: 4px;
+    display: none;
+  }
+  .form-group .err-msg.show { display: block; }
+
+  .checkout-actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 22px;
+  }
+  .btn-back {
+    flex: 1;
+    padding: 14px;
+    background: #0f3460;
+    border: none;
+    border-radius: 10px;
+    color: #fff;
+    font-size: 15px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: 0.2s;
+  }
+  .btn-back:hover { background: #1a4d80; }
+  .btn-pay {
+    flex: 2;
+    padding: 14px;
+    background: linear-gradient(135deg, #4ade80, #22c55e);
+    border: none;
+    border-radius: 10px;
+    color: #000;
+    font-size: 15px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: 0.2s;
+  }
+  .btn-pay:hover { transform: scale(1.03); box-shadow: 0 0 20px rgba(74,222,128,0.5); }
+  .btn-pay:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+
+  .loader {
+    display: inline-block;
+    width: 14px; height: 14px;
+    border: 2px solid #000;
+    border-top-color: transparent;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    vertical-align: middle;
+    margin-left: 6px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .security-note {
+    text-align: center;
+    color: #7f8fa6;
+    font-size: 11px;
+    margin-top: 15px;
+  }
+</style>
+</head>
+<body>
+
+<h1>⛏️ استخراج ابری بیت‌کوین</h1>
+<p class="subtitle">هزینه خرید به تومان + درآمد ماهانه ساتوشی</p>
+
+<div class="status-bar" id="statusBar">
+  <span class="dot"></span>
+  <span id="statusText">در حال دریافت داده‌های زنده...</span>
+</div>
+
+<div class="info-bar">
+  <div class="info-item">
+    <span class="label">قیمت بیت‌کوین</span>
+    <span class="value loading" id="btcPrice">...</span>
+  </div>
+  <div class="info-item">
+    <span class="label">سختی شبکه</span>
+    <span class="value loading" id="difficulty">...</span>
+  </div>
+  <div class="info-item">
+    <span class="label">نرخ دلار (تومان)</span>
+    <span class="value loading" id="usdRate">...</span>
+  </div>
+  <div class="info-item">
+    <span class="label">پاداش بلاک</span>
+    <span class="value">3.125 BTC</span>
+  </div>
+</div>
+
+<div class="packages">
+
+  <!-- ===== بسته ۲۵ تراهش ===== -->
+  <div class="package">
+    <h2>بسته برنزی</h2>
+    <div class="hashrate-badge">۲۵ TH/s</div>
+
+    <div class="price-block">
+      <div class="label">💰 هزینه خرید (۱ ماه)</div>
+      <div class="amount" id="price25">-</div>
+      <div class="unit">تومان</div>
+    </div>
+
+    <div class="income-block">
+      <div class="label">📈 درآمد ماهانه شما</div>
+      <div class="amount" id="income25">-</div>
+      <div class="unit">ساتوشی</div>
+      <div class="badge">شامل ۵٪ پاداش</div>
+    </div>
+
+    <button class="buy-btn" onclick="openCheckout(25, 'بسته برنزی')">خرید بسته</button>
+  </div>
+
+  <!-- ===== بسته ۵۰ تراهش ===== -->
+  <div class="package">
+    <h2>بسته طلایی</h2>
+    <div class="hashrate-badge">۵۰ TH/s</div>
+
+    <div class="price-block">
+      <div class="label">💰 هزینه خرید (۱ ماه)</div>
+      <div class="amount" id="price50">-</div>
+      <div class="unit">تومان</div>
+    </div>
+
+    <div class="income-block">
+      <div class="label">📈 درآمد ماهانه شما</div>
+      <div class="amount" id="income50">-</div>
+      <div class="unit">ساتوشی</div>
+      <div class="badge">شامل ۵٪ پاداش</div>
+    </div>
+
+    <button class="buy-btn" onclick="openCheckout(50, 'بسته طلایی')">خرید بسته</button>
+  </div>
+
+</div>
+
+<p class="note">
+  ⚠️ محاسبات بر اساس داده‌های لحظه‌ای شبکه بیت‌کوین انجام می‌شود و هر ۶۰ ثانیه به‌روزرسانی می‌گردد.
+  <br>
+  درآمد ماهانه شامل ۵٪ پاداش روی ساتوشی است.
+</p>
+
+<!-- ============ صفحه فرم خرید ============ -->
+<div class="checkout-page" id="checkoutPage">
+  <div class="checkout-container">
+    <div class="checkout-header">
+      <h2>تکمیل اطلاعات و پرداخت</h2>
+      <div class="pkg-name" id="checkoutPkgName">-</div>
+    </div>
+
+    <div class="checkout-summary">
+      <div class="line price">
+        <span>هزینه خرید</span>
+        <span id="checkoutPrice">-</span>
+      </div>
+      <div class="line income">
+        <span>درآمد ماهانه (ساتوشی)</span>
+        <span id="checkoutIncome">-</span>
+      </div>
+    </div>
+
+    <form id="checkoutForm" novalidate>
+      <div class="form-group">
+        <label for="fullName">نام و نام خانوادگی <span class="req">*</span></label>
+        <input type="text" id="fullName" placeholder="مثال: علی رضایی" autocomplete="name">
+        <div class="err-msg" id="err-fullName">لطفاً نام و نام خانوادگی را کامل وارد کنید (حداقل ۳ حرف و شامل فاصله)</div>
+      </div>
+
+      <div class="form-group">
+        <label for="mobile">شماره موبایل <span class="req">*</span></label>
+        <input type="tel" id="mobile" placeholder="09xxxxxxxxx" maxlength="11" inputmode="numeric" autocomplete="tel" dir="ltr">
+        <div class="err-msg" id="err-mobile">شماره موبایل باید ۱۱ رقم و با ۰۹ شروع شود</div>
+      </div>
+
+      <div class="form-group">
+        <label for="email">آدرس ایمیل <span class="req">*</span></label>
+        <input type="email" id="email" placeholder="example@mail.com" autocomplete="email" dir="ltr">
+        <div class="err-msg" id="err-email">ایمیل معتبر نیست. مثال: user@example.com</div>
+      </div>
+
+      <div class="form-group">
+        <label for="walletAddress">آدرس کیف پول بیت‌کوین <span class="req">*</span></label>
+        <input type="text" id="walletAddress" placeholder="bc1q... یا 1... یا 3..." spellcheck="false" autocomplete="off" dir="ltr">
+        <div class="err-msg" id="err-walletAddress">آدرس کیف پول بیت‌کوین معتبر نیست</div>
+      </div>
+
+      <div class="checkout-actions">
+        <button type="button" class="btn-back" onclick="closeCheckout()">بازگشت</button>
+        <button type="submit" class="btn-pay" id="payBtn">پرداخت و خرید</button>
+      </div>
+
+      <div class="security-note">
+        🔒 اطلاعات شما محفوظ است و فقط برای واریز درآمد استفاده می‌شود
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+// ================= تنظیمات =================
+const CONFIG = {
+  blockReward: 3.125,        // پاداش هر بلاک
+  blocksPerDay: 144,         // میانگین بلاک در روز
+  electricityCostPerTH: 35,  // هزینه ماهانه هر TH به دلار
+  bonusPercent: 5,           // درصد پاداش روی ساتوشی
+  refreshInterval: 60000,    // هر ۶۰ ثانیه
+  // ⚠️ آدرس درگاه پرداخت خود را اینجا وارد کنید
+  paymentGatewayUrl: 'https://your-payment-gateway.com/pay'
+};
+
+// ⚠️ برای ارسال اطلاعات به ایمیل، این را با شناسه Formspree خود جایگزین کنید
+const EMAIL_ENDPOINT = "https://formspree.io/f/YOUR_FORM_ID";
+
+// مقادیر پیش‌فرض
+let state = {
+  btcPriceUSD: 95000,
+  networkDifficulty: 1.1e14,
+  usdToToman: 90000
+};
+
+let currentOrder = null; // { hashrate, name, priceToman, incomeSat }
+
+// ================= دریافت داده‌های زنده =================
+
+// ۱) قیمت BTC (دقیق)
+async function fetchBTCPrice() {
+  try {
+    const r = await fetch('https://api.binance.com/api/v3/ticker/price?symbol=BTCUSDT');
+    const d = await r.json();
+    if (d.price) return parseFloat(d.price);
+  } catch(e) {}
+  try {
+    const r = await fetch('https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd');
+    const d = await r.json();
+    if (d.bitcoin?.usd) return d.bitcoin.usd;
+  } catch(e) {}
+  throw new Error('BTC price failed');
+}
+
+// ۲) سختی شبکه (دقیق)
+async function fetchDifficulty() {
+  try {
+    const r = await fetch('https://mempool.space/api/v1/mining/hashrate/3d');
+    const d = await r.json();
+    if (d.currentDifficulty) return d.currentDifficulty;
+  } catch(e) {}
+  try {
+    const r = await fetch('https://blockchain.info/q/getdifficulty');
+    const t = await r.text();
+    const v = parseFloat(t);
+    if (v > 0) return v;
+  } catch(e) {}
+  throw new Error('Difficulty failed');
+}
+
+// ۳) نرخ دلار (تومان)
+async function fetchUSDToToman() {
+  try {
+    const r = await fetch('https://api.wallex.ir/v1/markets');
+    const d = await r.json();
+    if (d.result?.symbols?.['USDTTMN']?.stats?.lastPrice) {
+      return parseFloat(d.result.symbols['USDTTMN'].stats.lastPrice);
+    }
+  } catch(e) {}
+  try {
+    const r = await fetch('https://api.nobitex.ir/market/stats?srcCurrency=usdt&dstCurrency=rls');
+    const d = await r.json();
+    if (d.stats?.['usdt-rls']?.latest) {
+      return parseFloat(d.stats['usdt-rls'].latest) / 10;
+    }
+  } catch(e) {}
+  throw new Error('USD rate failed');
+}
+
+// ================= محاسبات دقیق =================
+
+/**
+ * درآمد روزانه BTC برای هش‌ریت مشخص
+ * هش‌ریت شبکه (H/s) = سختی × 2^32 ÷ 600
+ */
+function dailyBTCTH(hashrateTH, difficulty) {
+  const userHS = hashrateTH * 1e12;
+  const networkHS = difficulty * Math.pow(2, 32) / 600;
+  return (userHS / networkHS) * CONFIG.blocksPerDay * CONFIG.blockReward;
+}
+
+function calculatePackage(hashrateTH) {
+  // هزینه خرید (تومان) — دقیق
+  const costUSD = hashrateTH * CONFIG.electricityCostPerTH;
+  const costToman = costUSD * state.usdToToman;
+
+  // درآمد ماهانه BTC → ساتوشی — دقیق
+  const dailyBTC = dailyBTCTH(hashrateTH, state.networkDifficulty);
+  const monthlyBTC = dailyBTC * 30;
+  const baseSat = monthlyBTC * 1e8; // بدون گرد کردن
+
+  // + ۵٪ پاداش
+  const finalSat = baseSat * (1 + CONFIG.bonusPercent / 100);
+
+  return {
+    costToman,        // عدد دقیق
+    baseSat,          // عدد دقیق
+    finalSat,         // عدد دقیق
+    monthlyBTC        // عدد دقیق
+  };
+}
+
+function formatNum(n, dec = 0) {
+  if (!isFinite(n) || n === 0) return '-';
+  return n.toLocaleString('fa-IR', { maximumFractionDigits: dec });
+}
+
+// ================= به‌روزرسانی UI =================
+function updateUI() {
+  // داده‌های شبکه با دقت بالا
+  document.getElementById('btcPrice').innerHTML =
+    '$' + formatNum(state.btcPriceUSD, 2);
+  document.getElementById('btcPrice').classList.remove('loading');
+
+  document.getElementById('difficulty').innerHTML =
+    (state.networkDifficulty / 1e12).toFixed(4) + ' T';
+  document.getElementById('difficulty').classList.remove('loading');
+
+  document.getElementById('usdRate').innerHTML =
+    formatNum(state.usdToToman, 0) + ' تومان';
+  document.getElementById('usdRate').classList.remove('loading');
+
+  // بسته ۲۵
+  const p25 = calculatePackage(25);
+  document.getElementById('price25').textContent = formatNum(p25.costToman, 0);
+  document.getElementById('income25').textContent = formatNum(p25.finalSat, 0);
+
+  // بسته ۵۰
+  const p50 = calculatePackage(50);
+  document.getElementById('price50').textContent = formatNum(p50.costToman, 0);
+  document.getElementById('income50').textContent = formatNum(p50.finalSat, 0);
+}
+
+function setStatus(text, isError = false) {
+  document.getElementById('statusText').textContent = text;
+  document.getElementById('statusBar').classList.toggle('error', isError);
+}
+
+async function refreshAll() {
+  setStatus('در حال دریافت داده‌های زنده...');
+  const results = await Promise.allSettled([
+    fetchBTCPrice(),
+    fetchDifficulty(),
+    fetchUSDToToman()
+  ]);
+
+  let ok = 0; const errs = [];
+
+  if (results[0].status === 'fulfilled') { state.btcPriceUSD = results[0].value; ok++; }
+  else errs.push('قیمت BTC');
+
+  if (results[1].status === 'fulfilled') { state.networkDifficulty = results[1].value; ok++; }
+  else errs.push('سختی شبکه');
+
+  if (results[2].status === 'fulfilled') { state.usdToToman = results[2].value; ok++; }
+  else errs.push('نرخ دلار');
+
+  updateUI();
+  const t = new Date().toLocaleTimeString('fa-IR');
+
+  if (ok === 3) setStatus(`✅ داده‌ها با موفقیت به‌روز شد - ${t}`);
+  else if (ok > 0) setStatus(`⚠️ بخشی از داده‌ها دریافت نشد (${errs.join('، ')}) - ${t}`, true);
+  else setStatus(`❌ دریافت ناموفق - ${t}`, true);
+}
+
+// ================= باز کردن صفحه فرم خرید =================
+function openCheckout(hashrate, name) {
+  const p = calculatePackage(hashrate);
+
+  currentOrder = {
+    hashrate,
+    name,
+    priceToman: p.costToman,
+    incomeSat: p.finalSat,
+    btcPrice: state.btcPriceUSD,
+    difficulty: state.networkDifficulty,
+    usdRate: state.usdToToman,
+    monthlyBTC: p.monthlyBTC
+  };
+
+  document.getElementById('checkoutPkgName').innerHTML =
+    `<strong>${name}</strong> — ${hashrate} TH/s`;
+  document.getElementById('checkoutPrice').textContent =
+    formatNum(p.costToman, 0) + ' تومان';
+  document.getElementById('checkoutIncome').textContent =
+    formatNum(p.finalSat, 0) + ' SAT';
+
+  // پاک کردن فرم
+  document.getElementById('checkoutForm').reset();
+  ['fullName','mobile','email','walletAddress'].forEach(f => {
+    document.getElementById(f).classList.remove('invalid');
+    document.getElementById('err-' + f).classList.remove('show');
+  });
+
+  // نمایش صفحه
+  document.getElementById('checkoutPage').classList.add('active');
+  document.body.style.overflow = 'hidden';
+  window.scrollTo(0, 0);
+  setTimeout(() => document.getElementById('fullName').focus(), 100);
+}
+
+function closeCheckout() {
+  document.getElementById('checkoutPage').classList.remove('active');
+  document.body.style.overflow = '';
+  currentOrder = null;
+}
+
+// ================= اعتبارسنجی =================
+const validateFullName = v => {
+  const t = v.trim();
+  return t.length >= 3 && t.includes(' ') && /^[\u0600-\u06FFa-zA-Z\s]+$/.test(t);
+};
+const validateMobile = v => /^09\d{9}$/.test(v.trim());
+const validateEmail = v => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim());
+const validateWallet = v => {
+  const t = v.trim();
+  return /^1[a-km-zA-HJ-NP-Z1-9]{25,34}$/.test(t) ||
+         /^3[a-km-zA-HJ-NP-Z1-9]{25,34}$/.test(t) ||
+         /^bc1[a-z0-9]{25,62}$/i.test(t);
+};
+
+function showError(id, show) {
+  document.getElementById(id).classList.toggle('invalid', show);
+  document.getElementById('err-' + id).classList.toggle('show', show);
+}
+
+// ================= ارسال فرم و انتقال به درگاه =================
+document.getElementById('checkoutForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+
+  const fullName = document.getElementById('fullName').value.trim();
+  const mobile = document.getElementById('mobile').value.trim();
+  const email = document.getElementById('email').value.trim();
+  const wallet = document.getElementById('walletAddress').value.trim();
+
+  showError('fullName', !validateFullName(fullName));
+  showError('mobile', !validateMobile(mobile));
+  showError('email', !validateEmail(email));
+  showError('walletAddress', !validateWallet(wallet));
+
+  if (!validateFullName(fullName) || !validateMobile(mobile) ||
+      !validateEmail(email) || !validateWallet(wallet) || !currentOrder) return;
+
+  const ref = 'ORD-' + Date.now().toString(36).toUpperCase();
+  const payload = {
+    _subject: `سفارش جدید - ${currentOrder.name} (${currentOrder.hashrate} TH/s)`,
+    referenceCode: ref,
+    package: `${currentOrder.name} (${currentOrder.hashrate} TH/s)`,
+    fullName,
+    mobile,
+    email,
+    walletAddress: wallet,
+    btcPriceUSD: currentOrder.btcPrice,
+    networkDifficulty: currentOrder.difficulty,
+    usdToToman: currentOrder.usdRate,
+    costToman: Math.round(currentOrder.priceToman),
+    monthlyIncomeSat: Math.round(currentOrder.incomeSat),
+    orderDate: new Date().toISOString()
+  };
+
+  const btn = document.getElementById('payBtn');
+  btn.disabled = true;
+  btn.innerHTML = 'در حال انتقال... <span class="loader"></span>';
+
+  // ۱) ارسال اطلاعات به ایمیل (اختیاری)
+  try {
+    await fetch(EMAIL_ENDPOINT, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+  } catch(err) {
+    console.warn('Email send failed:', err);
+  }
+
+  // ۲) انتقال به درگاه پرداخت
+  const amount = Math.round(currentOrder.priceToman);
+  const gatewayUrl = `${CONFIG.paymentGatewayUrl}?amount=${amount}&ref=${ref}&desc=${encodeURIComponent(currentOrder.name)}`;
+
+  // ⚠️ برای تست: به جای این خط، پیام نمایش داده می‌شود
+  // window.location.href = gatewayUrl;
+
+  alert(
+    `✅ اطلاعات شما ثبت شد.\n\n` +
+    `کد پیگیری: ${ref}\n` +
+    `مبلغ: ${formatNum(amount)} تومان\n` +
+    `درآمد ماهانه: ${formatNum(currentOrder.incomeSat)} ساتوشی\n\n` +
+    `در حال انتقال به درگاه پرداخت...\n\n` +
+    `(برای فعال‌سازی واقعی، CONFIG.paymentGatewayUrl را در کد تنظیم کنید)`
+  );
+
+  btn.disabled = false;
+  btn.textContent = 'پرداخت و خرید';
+
+  // بعد از تایید، به درگاه می‌رود (در production این خط را فعال کنید)
+  // window.location.href = gatewayUrl;
+});
+
+// بستن با Esc
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && document.getElementById('checkoutPage').classList.contains('active')) {
+    closeCheckout();
+  }
+});
+
+// شروع
+refreshAll();
+setInterval(refreshAll, CONFIG.refreshInterval);
+</script>
+</body>
+</html>
